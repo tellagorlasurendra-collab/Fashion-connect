@@ -1,13 +1,17 @@
 import { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
+import CategoryGrid from './components/CategoryGrid';
+import FilterBar from './components/FilterBar';
 
 function App() {
-  // Navigation & Search States
+  // Navigation & Filter States
   const [activeTab, setActiveTab] = useState('home');
   const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [sizeFilter, setSizeFilter] = useState('ALL');
 
-  // Backend Data States (kept from Phase 1)
+  // Backend Data States
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState({ name: '', shop: '', size: 'M', price: '' });
 
@@ -40,7 +44,22 @@ function App() {
     setProducts(products.map((p) => (p.id === id ? updated : p)));
   };
 
-  // Count how many items are currently on hold for the Navbar badge
+  const handleCategorySelect = (categoryName) => {
+    setCategoryFilter(categoryName);
+    setActiveTab('shop');
+  };
+
+  // Filter products based on search, department, and size
+  const filteredProducts = products.filter((item) => {
+    const matchesSearch =
+      item.name.toLowerCase().includes(search.toLowerCase()) ||
+      item.shop.toLowerCase().includes(search.toLowerCase());
+    const itemCategory = item.category || 'Men';
+    const matchesCategory = categoryFilter === 'ALL' || itemCategory === categoryFilter;
+    const matchesSize = sizeFilter === 'ALL' || item.size === sizeFilter;
+    return matchesSearch && matchesCategory && matchesSize;
+  });
+
   const holdsCount = products.filter((p) => p.reserved).length;
 
   return (
@@ -55,20 +74,50 @@ function App() {
       />
 
       <main style={{ maxWidth: '1120px', margin: '0 auto', padding: '32px 24px' }}>
-        {/* Component 2: Home Hero Banner */}
+        {/* Home Page View */}
         {activeTab === 'home' && (
-          <HeroSection
-            onExploreClick={() => setActiveTab('shop')}
-            onShopkeeperClick={() => setActiveTab('shopkeeper')}
-          />
+          <>
+            {/* Component 2: Home Hero Banner */}
+            <HeroSection
+              onExploreClick={() => {
+                setCategoryFilter('ALL');
+                setActiveTab('shop');
+              }}
+              onShopkeeperClick={() => setActiveTab('shopkeeper')}
+            />
+
+            {/* Component 3: Browse by Department Grid */}
+            <CategoryGrid onSelectCategory={handleCategorySelect} />
+          </>
         )}
 
-        {/* Temporary Placeholder for Tabs We Are Building Next */}
-        {activeTab !== 'home' && (
+        {/* Storefront View */}
+        {activeTab === 'shop' && (
+          <>
+            {/* Component 4: Storefront Filter Bar */}
+            <FilterBar
+              search={search}
+              setSearch={setSearch}
+              categoryFilter={categoryFilter}
+              setCategoryFilter={setCategoryFilter}
+              sizeFilter={sizeFilter}
+              setSizeFilter={setSizeFilter}
+              resultCount={filteredProducts.length}
+            />
+
+            <div style={{ backgroundColor: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #ece7df' }}>
+              <p style={{ margin: 0, color: '#64748b', fontSize: '14px' }}>
+                Showing <strong>{filteredProducts.length}</strong> filtered outfits — ready for <strong>ProductCard.jsx</strong> next!
+              </p>
+            </div>
+          </>
+        )}
+
+        {/* Temporary Placeholder for My Holds & Shopkeeper Tabs */}
+        {(activeTab === 'holds' || activeTab === 'shopkeeper') && (
           <div style={{ backgroundColor: '#fff', padding: '24px', borderRadius: '12px', border: '1px solid #ece7df' }}>
             <p style={{ margin: 0, color: '#334155' }}>
-              Viewing tab: <strong>{activeTab}</strong> | Search: <strong>"{search}"</strong> | Loaded{' '}
-              <strong>{products.length}</strong> items from backend.
+              Viewing tab: <strong>{activeTab}</strong> (coming up right after the storefront cards!)
             </p>
           </div>
         )}
